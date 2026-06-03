@@ -1,25 +1,41 @@
 <?php
 
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\IclockController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', fn () => redirect()->route('dashboard'));
+
+// ── Protokol iClock ZKTeco — tanpa auth & tanpa CSRF ──────────────────────────
+Route::prefix('iclock')
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+    ->group(function () {
+        Route::get('cdata',      [IclockController::class, 'handshake']);
+        Route::post('cdata',     [IclockController::class, 'receiveRecords']);
+        Route::get('getrequest', [IclockController::class, 'getrequest']);
+        Route::post('devicecmd', [IclockController::class, 'devicecmd']);
+    });
+
+// ── Halaman yang butuh login ───────────────────────────────────────────────────
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Perangkat
+    Route::get('devices/setup',  [DeviceController::class, 'setup'])->name('devices.setup');
+    Route::post('devices/setup', [DeviceController::class, 'saveSetup'])->name('devices.setup.save');
+    Route::resource('devices', DeviceController::class)
+        ->except(['edit'])
+        ->parameters(['devices' => 'sn']);
+    Route::post('devices/{sn}/cmd', [DeviceController::class, 'sendCmd'])->name('devices.cmd');
+
+    // Kehadiran
+    Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
 });
 
-// ── Protokol iClock ZKTeco — tanpa auth & tanpa CSRF (diakses mesin absen) ──
-Route::prefix('iclock')->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])->group(function () {
-    Route::get('cdata',      [IclockController::class, 'handshake']);
-    Route::post('cdata',     [IclockController::class, 'receiveRecords']);
-    Route::get('getrequest', [IclockController::class, 'getrequest']);
-    Route::post('devicecmd', [IclockController::class, 'devicecmd']);
-});
-
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
-
+// ── Profil (Breeze) ───────────────────────────────────────────────────────────
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
