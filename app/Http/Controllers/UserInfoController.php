@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Device;
+use App\Models\DeviceCmd;
+use App\Models\UserInfo;
+use Illuminate\Http\Request;
+
+class UserInfoController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = UserInfo::query()->orderBy('badgenumber');
+
+        if ($request->filled('q')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('badgenumber', 'like', '%' . $request->q . '%')
+                  ->orWhere('name', 'like', '%' . $request->q . '%');
+            });
+        }
+
+        $users = $query->paginate(50)->withQueryString();
+        return view('users.index', compact('users'));
+    }
+
+    public function create()
+    {
+        $devices = Device::orderBy('SN')->get(['SN', 'DeviceName']);
+        return view('users.create', compact('devices'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'badgenumber' => 'required|string|max:20|unique:user_infos,badgenumber',
+            'name'        => 'required|string|max:100',
+            'Password'    => 'nullable|string|max:50',
+            'Card'        => 'nullable|string|max:50',
+            'Privilege'   => 'required|integer|in:0,14',
+            'devices'     => 'nullable|array',
+            'devices.*'   => 'exists:devices,SN',
+        ], [
+            'badgenumber.unique' => 'ID pegawai sudah digunakan.',
+        ]);
+
+        $user = UserInfo::create([
+            'badgenumber' => $validated['badgenumber'],
+            'name'        => $validated['name'],
+            'Password'    => $validated['Password'] ?? '',
+            'Card'        => $validated['Card'] ?? '',
+            'Privilege'   => $validated['Privilege'],
+        ]);
+
+        // Push ke mesin yang dipilih
+        foreach ($request->input('devices', []) as $sn) {
+            DeviceCmd::setCmd($sn, $this->buildUserCmd($user));
+        }
+
+        $pushed = count($request->input('devices', []));
+        return redirect()->route('users.index')
+            ->with('success', "Pegawai {$user->name} berhasil ditambahkan" . ($pushed ? " dan dikirim ke {$pushed} mesin." : '.'));
+    }
+
+    public function edit(int $userid)
+    {
+        $user    = UserInfo::findOrFail($userid);
+        $devices = Device::orderBy('SN')->get(['SN', 'DeviceName']);
+        return view('users.edit', compact('user', 'devices'));
+    }
+
+    public function update(Request $request, int $userid)
+    {
+        $user = UserInfo::findOrFail($userid);
+
+        $validated = $request->validate([
+            'badgenumber' => 'required|string|max:20|unique:user_infos,badgenumber,' . $userid . ',userid',
+            'name'        => 'required|string|max:100',
+            'Password'    => 'nullable|string|max:50',
+            'Card'        => 'nullable|string|max:50',
+            'Privilege'   => 'required|integer|in:0,14',
+            'devices'     => 'nullable|array',
+            'devices.*'   => 'exists:devices,SN',
+        ]);
+
+        $user->update([
+            'badgenumber' => $validated['badgenumber'],
+            'name'        => $validated['name'],
+            'Password'    => $validated['Password'] ?? '',
+            'Card'        => $validated['Card'] ?? '',
+            'Privilege'   => $validated['Privilege'],
+        ]);
+
+        foreach ($request->input('devices', []) as $sn) {
+            DeviceCmd::setCmd($sn, $this->buildUserCmd($user->fresh()));
+        }
+
+        $pushed = count($request->input('devices', []));
+        return redirect()->route('users.index')
+            ->with('success', "Data {$user->name} diperbarui" . ($pushed ? " dan dikirim ke {$pushed} mesin." : '.'));
+    }
+
+    public function destroy(int $userid)
+    {
+        $user = UserInfo::findOrFail($userid);
+        $name = $user->name;
+        $user->delete();
+
+        return redirect()->route('users.index')
+            ->with('success', "Pegawai {$name} dihapus.");
+    }
+
+    public function sync(Request $request, int $userid)
+    {
+        $request->validate([
+            'devices'   => 'required|array|min:1',
+            'devices.*' => 'exists:devices,SN',
+        ], ['devices.required' => 'Pilih minimal satu mesin.']);
+
+        $user = UserInfo::findOrFail($userid);
+
+        foreach ($request->input('devices') as $sn) {
+            DeviceCmd::setCmd($sn, $this->buildUserCmd($user));
+        }
+
+        $count = count($request->input('devices'));
+        return back()->with('success', "Data {$user->name} dikirim ke {$count} mesin.");
+    }
+
+    public function pullFromDevice(Request $request)
+    {
+        $request->validate([
+            'sn' => 'required|exists:devices,SN',
+        ], ['sn.required' => 'Pilih mesin terlebih dahulu.']);
+
+        $sn = $request->input('sn');
+
+        // CHECK = reset stamp ke 9999 → mesin push ulang semua OPERLOG (termasuk USER)
+        DeviceCmd::setCmd($sn, 'CHECK');
+
+        return back()->with('success', "Command CHECK dikirim ke mesin {$sn}. Data pegawai akan muncul dalam beberapa detik setelah mesin merespons.");
+    }
+
+    // ── Format command DATA UPDATE USERINFO untuk protokol iClock ──
+    private function buildUserCmd(UserInfo $user): string
+    {
+        $pri    = $user->Privilege ?? 0;
+        $passwd = $user->Password  ?? '';
+        $card   = $user->Card      ?? '';
+
+        return "DATA UPDATE USERINFO PIN={$user->badgenumber}\tName={$user->name}\tPri={$pri}\tPasswd={$passwd}\tCard={$card}\tGrp=1\tTZ=0000000000000000\tVerify=0\tViceCard=";
+    }
+}

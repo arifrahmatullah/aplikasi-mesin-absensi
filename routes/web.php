@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\IclockController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\UserInfoController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
@@ -30,6 +31,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->except(['edit'])
         ->parameters(['devices' => 'sn']);
     Route::post('devices/{sn}/cmd', [DeviceController::class, 'sendCmd'])->name('devices.cmd');
+
+    // Pegawai
+    Route::resource('users', UserInfoController::class)->except(['show'])
+        ->parameters(['users' => 'userid']);
+    Route::post('users/{userid}/sync', [UserInfoController::class, 'sync'])->name('users.sync');
+    Route::post('users/pull-device',  [UserInfoController::class, 'pullFromDevice'])->name('users.pull');
 
     // Kehadiran
     Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
