@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\UserTemplateExport;
+use App\Imports\UserInfoImport;
 use App\Models\Device;
 use App\Models\DeviceCmd;
 use App\Models\UserInfo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Maatwebsite\Excel\Facades\Excel;
 
 class UserInfoController extends Controller
 {
@@ -127,6 +131,55 @@ class UserInfoController extends Controller
         return back()->with('success', "Data {$user->name} dikirim ke {$count} mesin.");
     }
 
+    public function downloadTemplate()
+    {
+        return Excel::download(new UserTemplateExport(), 'template-pegawai.xlsx');
+    }
+
+    public function importForm()
+    {
+        $devices = Device::orderBy('SN')->get(['SN', 'DeviceName']);
+        return view('users.import', compact('devices'));
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file'    => 'required|file|mimes:xlsx,xls,csv|max:5120',
+            'devices' => 'nullable|array',
+        ], [
+            'file.required' => 'Pilih file Excel/CSV terlebih dahulu.',
+            'file.mimes'    => 'Format file harus xlsx, xls, atau csv.',
+            'file.max'      => 'Ukuran file maksimal 5MB.',
+        ]);
+
+        $import = new UserInfoImport();
+        Excel::import($import, $request->file('file'));
+
+        // Push ke mesin yang dipilih
+        $pushed  = 0;
+        $devices = $request->input('devices', []);
+        if (! empty($devices)) {
+            $users = UserInfo::all();
+            foreach ($devices as $sn) {
+                foreach ($users as $user) {
+                    DeviceCmd::setCmd($sn, $this->buildUserCmd($user));
+                }
+            }
+            $pushed = count($devices);
+        }
+
+        $msg = "Import selesai: {$import->imported} pegawai berhasil diimpor.";
+        if ($import->skipped > 0) {
+            $msg .= " {$import->skipped} baris dilewati (tidak ada ID).";
+        }
+        if ($pushed > 0) {
+            $msg .= " Data dikirim ke {$pushed} mesin.";
+        }
+
+        return redirect()->route('users.index')->with('success', $msg);
+    }
+
     public function pullFromDevice(Request $request)
     {
         $request->validate([
@@ -135,10 +188,11 @@ class UserInfoController extends Controller
 
         $sn = $request->input('sn');
 
-        // CHECK = reset stamp ke 9999 → mesin push ulang semua OPERLOG (termasuk USER)
-        DeviceCmd::setCmd($sn, 'CHECK');
+        // Set UserInfoStamp=0 di DB → handshake berikutnya server kirim UserInfoStamp=0
+        // → mesin push semua user data via POST table=USERINFO
+        Device::where('SN', $sn)->update(['UserInfoStamp' => 0]);
 
-        return back()->with('success', "Command CHECK dikirim ke mesin {$sn}. Data pegawai akan muncul dalam beberapa detik setelah mesin merespons.");
+        return back()->with('success', "Permintaan data pegawai dikirim. Mesin akan mengirim data saat koneksi berikutnya (5–15 detik). Refresh halaman ini setelah itu.");
     }
 
     // ── Format command DATA UPDATE USERINFO untuk protokol iClock ──

@@ -132,6 +132,7 @@
                     @csrf
                     <select name="cmd"
                         class="w-full h-9 px-3 border border-gray-200 rounded-lg text-[13px] mb-3 focus:outline-none focus:border-[#C8A96E] bg-white">
+                        <option value="DATA QUERY USERINFO PIN=*">QUERY USER — Ambil semua user</option>
                         <option value="CHECK">CHECK — Sinkronisasi data</option>
                         <option value="INFO">INFO — Info perangkat</option>
                         <option value="REBOOT">REBOOT — Restart mesin</option>

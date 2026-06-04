@@ -50,7 +50,7 @@ class IclockController extends Controller
         $sn      = $request->input('SN');
         $rawData = $request->getContent();
 
-        Log::info("ICLOCK RECEIVE [$table] SN=$sn", ['raw' => substr($rawData, 0, 300)]);
+        Log::info("ICLOCK RECEIVE [$table] SN=$sn", ['raw' => substr($rawData, 0, 500)]);
 
         if ($table === 'OPERLOG') {
             return $this->handleOperLog($rawData, $sn);
@@ -59,6 +59,14 @@ class IclockController extends Controller
         if ($table === 'ATTLOG') {
             return $this->handleAttLog($rawData, $sn, $request->input('Stamp', 0));
         }
+
+        if ($table === 'USERINFO') {
+            $stamp = $request->input('Stamp', null);
+            return $this->handleUserInfo($rawData, $sn, $stamp);
+        }
+
+        // Log tabel tidak dikenal supaya bisa kita pelajari
+        Log::warning("ICLOCK UNKNOWN TABLE [$table] SN=$sn", ['raw' => substr($rawData, 0, 500)]);
 
         return response('OK', 200);
     }
@@ -104,6 +112,8 @@ class IclockController extends Controller
         $sn      = $request->input('SN');
         $rawBody = $request->getContent();
 
+        Log::info("ICLOCK DEVICECMD RAW SN=$sn", ['body' => substr($rawBody, 0, 1000)]);
+
         // Parse key=value pairs dari body
         $parsedData = [];
         foreach (explode('&', $rawBody) as $segment) {
@@ -126,8 +136,11 @@ class IclockController extends Controller
         $cmdOrder  = $parsedData['ID']     ?? null;
         $cmdError  = $parsedData['Return'] ?? $parsedData['Error'] ?? '0';
         $cmdName   = $parsedData['CMD']    ?? '';
+        $result    = $parsedData['Result'] ?? '';
 
-        Log::info("ICLOCK DEVICECMD SN=$sn ID=$cmdOrder CMD=$cmdName Return=$cmdError");
+        Log::info("ICLOCK DEVICECMD SN=$sn ID=$cmdOrder CMD=$cmdName Return=$cmdError", [
+            'result_preview' => substr($result, 0, 200),
+        ]);
 
         if (! $cmdOrder) {
             return response('OK', 200);
@@ -143,18 +156,23 @@ class IclockController extends Controller
                 'CmdReturn'   => (int) $cmdError,
             ]);
 
-            // Setelah CHECK berhasil — set stamp ke 9999 agar mesin kirim data saat poll berikutnya
+            // Setelah CHECK berhasil — reset stamp ke 0 agar mesin push semua data dari awal
             if ($cmdName === 'CHECK' && $cmdError === '0') {
                 Device::where('SN', $sn)->update([
-                    'LogStamp'      => 9999,
-                    'OpLogStamp'    => 9999,
-                    'AttPhotoStamp' => 9999,
+                    'LogStamp'      => 0,
+                    'OpLogStamp'    => 0,
+                    'AttPhotoStamp' => 0,
                 ]);
             }
 
             // Setelah INFO — update detail perangkat dari data Result
             if ($cmdName === 'INFO') {
                 $this->updateDeviceFromInfo($sn, $parsedData);
+            }
+
+            // Setelah DATA QUERY USERINFO — parse dan simpan user dari Result
+            if (str_starts_with($cmdName, 'DATA QUERY USERINFO') && $cmdError === '0' && $result) {
+                $this->handleQueryUserResult($sn, urldecode($result));
             }
         }
 
@@ -178,6 +196,15 @@ class IclockController extends Controller
             } catch (\Exception $e) {
                 // Unique constraint violation (duplikat) atau error lain — skip
                 Log::debug("ATTLOG skip: {$e->getMessage()}");
+            }
+
+            // Auto-register user jika belum ada di user_infos
+            $pin = $record['employee_id'] ?? null;
+            if ($pin) {
+                UserInfo::firstOrCreate(
+                    ['badgenumber' => $pin, 'SN' => $sn],
+                    ['name' => '']
+                );
             }
         }
 
@@ -218,6 +245,90 @@ class IclockController extends Controller
         Log::info("ICLOCK OPERLOG SN=$sn processed=$count");
 
         return response("OK:$count\nPOST from: $sn", 200);
+    }
+
+    private function handleUserInfo(string $rawData, string $sn, mixed $stamp = null): \Illuminate\Http\Response
+    {
+        Log::info("ICLOCK USERINFO SN=$sn stamp=$stamp", ['raw' => substr($rawData, 0, 500)]);
+
+        $count = 0;
+        foreach (explode("\n", $rawData) as $line) {
+            $line = trim($line);
+            if (empty($line)) continue;
+
+            $fields = [];
+            foreach (explode("\t", $line) as $pair) {
+                if (str_contains($pair, '=')) {
+                    [$k, $v] = explode('=', $pair, 2);
+                    $fields[trim($k)] = trim($v);
+                }
+            }
+
+            if (empty($fields['PIN'])) continue;
+
+            try {
+                UserInfo::updateOrCreate(
+                    ['badgenumber' => $fields['PIN'], 'SN' => $sn],
+                    [
+                        'name'      => $fields['Name']   ?? '',
+                        'Privilege' => (int) ($fields['Pri'] ?? 0),
+                        'Password'  => $fields['Passwd'] ?? '',
+                        'Card'      => $fields['Card']   ?? '',
+                    ]
+                );
+                $count++;
+            } catch (\Exception $e) {
+                Log::error("USERINFO error: {$e->getMessage()}");
+            }
+        }
+
+        Log::info("ICLOCK USERINFO SN=$sn saved=$count");
+
+        // Reset UserInfoStamp ke null setelah terima data (tidak push ulang)
+        Device::where('SN', $sn)->update(['UserInfoStamp' => null]);
+
+        return response("OK:$count", 200);
+    }
+
+    private function handleQueryUserResult(string $sn, string $raw): void
+    {
+        $count = 0;
+        Log::info("ICLOCK QUERY USER SN=$sn raw=" . substr($raw, 0, 300));
+
+        foreach (explode("\n", $raw) as $line) {
+            $line = trim($line);
+            if (empty($line)) continue;
+
+            // Parse key=value tab-separated: PIN=1\tName=Ali\tPri=0\t...
+            $fields = [];
+            foreach (explode("\t", $line) as $pair) {
+                if (str_contains($pair, '=')) {
+                    [$k, $v] = explode('=', $pair, 2);
+                    $fields[trim($k)] = trim($v);
+                }
+            }
+
+            if (empty($fields['PIN'])) continue;
+
+            try {
+                UserInfo::updateOrCreate(
+                    ['badgenumber' => $fields['PIN'], 'SN' => $sn],
+                    [
+                        'name'      => $fields['Name']   ?? '',
+                        'Privilege' => (int) ($fields['Pri'] ?? 0),
+                        'Password'  => $fields['Passwd'] ?? '',
+                        'Card'      => $fields['Card']   ?? '',
+                        'AccGroup'  => $fields['Grp']    ?? '',
+                        'TimeZones' => $fields['TZ']     ?? '',
+                    ]
+                );
+                $count++;
+            } catch (\Exception $e) {
+                Log::error("QUERY USER parse error: {$e->getMessage()} | line=$line");
+            }
+        }
+
+        Log::info("ICLOCK QUERY USER SN=$sn saved=$count");
     }
 
     private function updateDeviceFromInfo(string $sn, array $data): void

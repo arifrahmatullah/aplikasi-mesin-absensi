@@ -33,9 +33,9 @@ class DeviceOptions
 
         $device = Device::find($this->SN);
 
-        $this->AttLogStamp   = $device ? (int) $device->LogStamp    : 9999;
-        $this->OperLogStamp  = $device ? (int) $device->OpLogStamp   : 9999;
-        $this->AttPhotoStamp = $device ? (int) $device->AttPhotoStamp : 9999;
+        $this->AttLogStamp   = $device ? (int) $device->LogStamp     : 0;
+        $this->OperLogStamp  = $device ? (int) $device->OpLogStamp   : 0;
+        $this->AttPhotoStamp = $device ? (int) $device->AttPhotoStamp : 0;
 
         $this->ErrorDelay    = 30;
         $this->Delay         = 10;
@@ -51,7 +51,10 @@ class DeviceOptions
 
     public function getOptions(): string
     {
-        return "GET OPTION FROM: {$this->SN}\r\n"
+        $device         = Device::find($this->SN);
+        $userInfoStamp  = $device?->UserInfoStamp;   // null = jangan push, 0 = push semua
+
+        $response = "GET OPTION FROM: {$this->SN}\r\n"
             . "ATTLOGStamp={$this->AttLogStamp}\r\n"
             . "OPERLOGStamp={$this->OperLogStamp}\r\n"
             . "ATTPHOTOStamp={$this->AttPhotoStamp}\r\n"
@@ -63,8 +66,14 @@ class DeviceOptions
             . "TimeZone={$this->TimeZone}\r\n"
             . "Realtime={$this->Realtime}\r\n"
             . "Encrypt={$this->Encrypt}\r\n"
-            . "ServerVer=2.2.14\r\n"
-            . 'TableNameStamp';
+            . "ServerVer=2.2.14\r\n";
+
+        // Tambah UserInfoStamp hanya saat diminta (untuk trigger push user data)
+        if (! is_null($userInfoStamp)) {
+            $response .= "UserInfoStamp={$userInfoStamp}\r\n";
+        }
+
+        return $response . 'TableNameStamp';
     }
 
     public function createDevice(): void
