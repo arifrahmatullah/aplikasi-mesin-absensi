@@ -7,10 +7,10 @@
           class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 mb-4">
         <div class="flex flex-wrap items-end gap-3">
             <div>
-                <label class="block text-[11px] text-gray-500 mb-1">ID Pegawai</label>
+                <label class="block text-[11px] text-gray-500 mb-1">ID / Nama Pegawai</label>
                 <input type="text" name="q" value="{{ request('q') }}"
-                    class="h-9 px-3 border border-gray-200 rounded-lg text-[13px] w-36 focus:outline-none focus:border-[#C8A96E]"
-                    placeholder="Cari ID...">
+                    class="h-9 px-3 border border-gray-200 rounded-lg text-[13px] w-44 focus:outline-none focus:border-[#C8A96E]"
+                    placeholder="Cari ID atau nama...">
             </div>
             <div>
                 <label class="block text-[11px] text-gray-500 mb-1">Tanggal</label>
@@ -65,6 +65,7 @@
                 <tr>
                     <th class="text-left px-5 py-3 font-medium text-gray-500">No</th>
                     <th class="text-left px-5 py-3 font-medium text-gray-500">ID Pegawai</th>
+                    <th class="text-left px-5 py-3 font-medium text-gray-500">Nama</th>
                     <th class="text-left px-5 py-3 font-medium text-gray-500">Mesin (SN)</th>
                     <th class="text-left px-5 py-3 font-medium text-gray-500">Waktu Check</th>
                     <th class="text-left px-5 py-3 font-medium text-gray-500">Status</th>
@@ -81,6 +82,9 @@
                     <tr class="hover:bg-gray-50/50 transition-colors">
                         <td class="px-5 py-3 text-gray-400">{{ $offset + $i + 1 }}</td>
                         <td class="px-5 py-3 font-mono text-xs font-medium text-gray-800">{{ $att->employee_id }}</td>
+                        <td class="px-5 py-3 text-gray-700">
+                            {{ $att->userInfo?->name ?: '—' }}
+                        </td>
                         <td class="px-5 py-3 font-mono text-xs text-gray-500">{{ $att->sn }}</td>
                         <td class="px-5 py-3 text-gray-700">{{ \Carbon\Carbon::parse($att->checktime)->format('d M Y, H:i:s') }}</td>
                         <td class="px-5 py-3">
@@ -92,7 +96,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-5 py-12 text-center text-gray-400">
+                        <td colspan="7" class="px-5 py-12 text-center text-gray-400">
                             Belum ada data kehadiran
                         </td>
                     </tr>

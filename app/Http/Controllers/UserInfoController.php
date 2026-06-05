@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\UserTemplateExport;
+use App\Services\ZKTecoService;
 use App\Imports\UserInfoImport;
 use App\Models\Device;
 use App\Models\DeviceCmd;
@@ -169,7 +170,7 @@ class UserInfoController extends Controller
             $pushed = count($devices);
         }
 
-        $msg = "Import selesai: {$import->imported} pegawai berhasil diimpor.";
+        $msg = "Import selesai: {$import->imported} pegawai baru ditambahkan, {$import->updated} diperbarui.";
         if ($import->skipped > 0) {
             $msg .= " {$import->skipped} baris dilewati (tidak ada ID).";
         }
@@ -178,6 +179,71 @@ class UserInfoController extends Controller
         }
 
         return redirect()->route('users.index')->with('success', $msg);
+    }
+
+    public function pullSdk(Request $request)
+    {
+        $request->validate(['sn' => 'required|exists:devices,SN']);
+
+        $device = Device::findOrFail($request->sn);
+        $ip     = $device->IPAddress;
+
+        if (! $ip) {
+            return back()->with('error', 'IP Address mesin tidak tersedia. Update di halaman detail perangkat.');
+        }
+
+        $zk = new ZKTecoService($ip);
+
+        if (! $zk->connect()) {
+            return back()->with('error', "Tidak bisa konek ke mesin ($ip:4370). Pastikan mesin menyala dan dapat diakses.");
+        }
+
+        $zk->disableDevice();
+        $users = $zk->getUsers();
+        $zk->enableDevice();
+        $zk->disconnect();
+
+        if (empty($users)) {
+            return back()->with('error', 'Koneksi berhasil tapi tidak ada data user yang dikembalikan mesin.');
+        }
+
+        $saved   = 0;
+        $updated = 0;
+
+        foreach ($users as $u) {
+            $existing = UserInfo::where('badgenumber', $u['pin'])->first();
+
+            if ($existing) {
+                // Update nama jika sebelumnya kosong
+                if (empty($existing->name) && ! empty($u['name'])) {
+                    $existing->update([
+                        'name'      => $u['name'],
+                        'Password'  => $u['password'] ?? $existing->Password,
+                        'Card'      => $u['card']     ?? $existing->Card,
+                        'Privilege' => $u['privilege'] ?? $existing->Privilege,
+                        'SN'        => $device->SN,
+                    ]);
+                    $updated++;
+                }
+            } else {
+                UserInfo::create([
+                    'badgenumber' => $u['pin'],
+                    'name'        => $u['name']      ?? '',
+                    'Password'    => $u['password']  ?? '',
+                    'Card'        => $u['card']      ?? '',
+                    'Privilege'   => $u['privilege'] ?? 0,
+                    'SN'          => $device->SN,
+                ]);
+                $saved++;
+            }
+        }
+
+        Log::info("ZK SDK pull SN={$device->SN} total=" . count($users) . " new=$saved updated=$updated", [
+            'ip' => $ip, 'total_from_machine' => count($users),
+        ]);
+
+        $total = count($users);
+        return back()->with('success', "Berhasil tarik {$total} user dari mesin. Baru: {$saved}, diperbarui: {$updated}.");
     }
 
     public function pullFromDevice(Request $request)

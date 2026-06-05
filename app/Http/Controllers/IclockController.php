@@ -50,7 +50,11 @@ class IclockController extends Controller
         $sn      = $request->input('SN');
         $rawData = $request->getContent();
 
-        Log::info("ICLOCK RECEIVE [$table] SN=$sn", ['raw' => substr($rawData, 0, 500)]);
+        Log::info("ICLOCK RECEIVE [$table] SN=$sn len=" . strlen($rawData), ['raw' => substr($rawData, 0, 500)]);
+
+        // Simpan full body ke file untuk debug
+        $debugFile = storage_path("logs/iclock_{$table}_{$sn}_" . date('Ymd_His') . '.txt');
+        file_put_contents($debugFile, $rawData);
 
         if ($table === 'OPERLOG') {
             return $this->handleOperLog($rawData, $sn);

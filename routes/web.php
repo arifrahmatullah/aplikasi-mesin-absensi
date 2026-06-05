@@ -37,6 +37,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->parameters(['users' => 'userid']);
     Route::post('users/{userid}/sync', [UserInfoController::class, 'sync'])->name('users.sync');
     Route::post('users/pull-device',  [UserInfoController::class, 'pullFromDevice'])->name('users.pull');
+    Route::post('users/pull-sdk',     [UserInfoController::class, 'pullSdk'])->name('users.pull.sdk');
     Route::get('users/import',          [UserInfoController::class, 'importForm'])->name('users.import');
     Route::get('users/template',        [UserInfoController::class, 'downloadTemplate'])->name('users.template');
     Route::post('users/import',       [UserInfoController::class, 'import'])->name('users.import.store');

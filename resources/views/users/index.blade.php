@@ -36,30 +36,52 @@
     @php $devices = \App\Models\Device::orderBy('SN')->get(['SN','DeviceName','LastActivity']); @endphp
     @if ($devices->count())
         <div class="mb-4 bg-white rounded-xl border border-gray-100 shadow-sm p-4">
-            <form method="POST" action="{{ route('users.pull') }}" class="flex flex-wrap items-end gap-3">
-                @csrf
-                <div>
-                    <label class="block text-[11px] text-gray-500 mb-1">Tarik data pegawai dari mesin</label>
-                    <select name="sn" class="h-9 px-3 border border-gray-200 rounded-lg text-[13px] bg-white focus:outline-none focus:border-[#C8A96E] min-w-[200px]">
-                        @foreach ($devices as $dev)
-                            <option value="{{ $dev->SN }}">
-                                {{ $dev->DeviceName ?? $dev->SN }}
-                                ({{ $dev->SN }})
-                                @if (\App\Models\Device::find($dev->SN)?->isOnline()) — Online @endif
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                <button type="submit"
-                    class="h-9 px-4 bg-[#111110] text-white text-[12px] font-medium rounded-lg hover:bg-gray-800 transition-colors flex items-center gap-2">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
-                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-                    </svg>
-                    Tarik dari Mesin
-                </button>
-                <p class="text-[11px] text-gray-400 self-center">Mesin akan mengirim semua data pegawai ke server dalam beberapa detik.</p>
-            </form>
+            <div class="flex flex-wrap gap-4">
+                {{-- SDK Pull (langsung, direkomendasikan) --}}
+                <form method="POST" action="{{ route('users.pull.sdk') }}" class="flex flex-wrap items-end gap-3">
+                    @csrf
+                    <div>
+                        <label class="block text-[11px] text-gray-500 mb-1">
+                            Tarik langsung via SDK
+                            <span class="ml-1 px-1.5 py-0.5 bg-green-100 text-green-700 rounded text-[10px] font-medium">Direkomendasikan</span>
+                        </label>
+                        <select name="sn" class="h-9 px-3 border border-gray-200 rounded-lg text-[13px] bg-white focus:outline-none focus:border-[#C8A96E] min-w-[200px]">
+                            @foreach ($devices as $dev)
+                                <option value="{{ $dev->SN }}">{{ $dev->DeviceName ?? $dev->SN }} ({{ $dev->SN }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <button type="submit"
+                        class="h-9 px-4 bg-[#C8A96E] text-white text-[12px] font-medium rounded-lg hover:opacity-90 transition-opacity flex items-center gap-2">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Tarik Semua User
+                    </button>
+                </form>
+
+                {{-- iClock Pull (via command queue) --}}
+                <form method="POST" action="{{ route('users.pull') }}" class="flex flex-wrap items-end gap-3">
+                    @csrf
+                    <div>
+                        <label class="block text-[11px] text-gray-500 mb-1">Tarik via protokol mesin</label>
+                        <select name="sn" class="h-9 px-3 border border-gray-200 rounded-lg text-[13px] bg-white focus:outline-none focus:border-[#C8A96E] min-w-[200px]">
+                            @foreach ($devices as $dev)
+                                <option value="{{ $dev->SN }}">{{ $dev->DeviceName ?? $dev->SN }} ({{ $dev->SN }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <button type="submit"
+                        class="h-9 px-4 bg-[#111110] text-white text-[12px] font-medium rounded-lg hover:bg-gray-800 transition-colors flex items-center gap-2">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                        </svg>
+                        Kirim Command
+                    </button>
+                </form>
+            </div>
         </div>
     @endif
 

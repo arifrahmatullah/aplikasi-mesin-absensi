@@ -10,7 +10,9 @@ class AttendanceController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Attendance::query()->orderByDesc('checktime');
+        $query = Attendance::query()
+            ->with('userInfo:badgenumber,name')
+            ->orderByDesc('checktime');
 
         if ($request->filled('sn')) {
             $query->where('sn', $request->input('sn'));
@@ -22,7 +24,11 @@ class AttendanceController extends Controller
             $query->where('checktype', $request->input('checktype'));
         }
         if ($request->filled('q')) {
-            $query->where('employee_id', 'like', '%' . $request->input('q') . '%');
+            $q = $request->input('q');
+            $query->where(function ($sub) use ($q) {
+                $sub->where('employee_id', 'like', "%$q%")
+                    ->orWhereHas('userInfo', fn ($u) => $u->where('name', 'like', "%$q%"));
+            });
         }
 
         $attendances = $query->paginate(50)->withQueryString();

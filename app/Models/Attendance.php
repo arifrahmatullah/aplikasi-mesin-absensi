@@ -40,4 +40,9 @@ class Attendance extends Model
     {
         return $this->belongsTo(Device::class, 'sn', 'SN');
     }
+
+    public function userInfo(): BelongsTo
+    {
+        return $this->belongsTo(UserInfo::class, 'employee_id', 'badgenumber');
+    }
 }
