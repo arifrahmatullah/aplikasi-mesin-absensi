@@ -10,8 +10,10 @@ use App\Custom\UserInfo as CustomUserInfo;
 use App\Models\Attendance;
 use App\Models\Device;
 use App\Models\DeviceCmd;
+use App\Models\PrayerAttendance;
 use App\Models\TemplateFinger;
 use App\Models\UserInfo;
+use App\Services\PrayerTimeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -205,10 +207,36 @@ class IclockController extends Controller
             // Auto-register user jika belum ada di user_infos
             $pin = $record['employee_id'] ?? null;
             if ($pin) {
-                UserInfo::firstOrCreate(
-                    ['badgenumber' => $pin, 'SN' => $sn],
-                    ['name' => '']
-                );
+                $existingUser = UserInfo::where('badgenumber', $pin)->first();
+                if (! $existingUser) {
+                    UserInfo::create([
+                        'badgenumber' => $pin,
+                        'name'        => '',
+                        'SN'          => $sn,
+                    ]);
+                }
+            }
+
+            // Cek apakah tap masuk window waktu sholat
+            try {
+                $checkTime = \Carbon\Carbon::parse($record['checktime']);
+                $prayer    = app(PrayerTimeService::class)->detectPrayer($checkTime);
+
+                if ($prayer && $pin) {
+                    PrayerAttendance::firstOrCreate(
+                        [
+                            'employee_id' => $pin,
+                            'prayer_name' => $prayer,
+                            'date'        => $checkTime->toDateString(),
+                        ],
+                        [
+                            'check_time' => $checkTime,
+                            'sn'         => $sn,
+                        ]
+                    );
+                }
+            } catch (\Exception $e) {
+                Log::debug("Prayer detect error: " . $e->getMessage());
             }
         }
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\PrayerAttendanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\IclockController;
@@ -44,6 +45,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Kehadiran
     Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+
+    // Absen Sholat
+    Route::get('prayer',            [PrayerAttendanceController::class, 'index'])->name('prayer.index');
+    Route::post('prayer/tolerance', [PrayerAttendanceController::class, 'saveTolerance'])->name('prayer.tolerance');
 });
 
 // ── Profil (Breeze) ───────────────────────────────────────────────────────────
