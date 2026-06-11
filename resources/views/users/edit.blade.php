@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="heading">Edit Pegawai</x-slot>
+    <x-slot name="heading">Edit Pengguna Mesin</x-slot>
     <x-slot name="subheading">{{ $user->name }} · ID: {{ $user->badgenumber }}</x-slot>
 
     @if (session('success'))

@@ -13,6 +13,7 @@ use App\Models\DeviceCmd;
 use App\Models\PrayerAttendance;
 use App\Models\TemplateFinger;
 use App\Models\UserInfo;
+use App\Services\MahasiswaMatchService;
 use App\Services\PrayerTimeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -223,6 +224,21 @@ class IclockController extends Controller
                 $prayer    = app(PrayerTimeService::class)->detectPrayer($checkTime);
 
                 if ($prayer && $pin) {
+                    // Cari NIM mahasiswa berdasarkan nama pengguna mesin
+                    $nim            = null;
+                    $namaMahasiswa  = null;
+                    $matchScore     = null;
+
+                    $user = UserInfo::where('badgenumber', $pin)->first();
+                    if ($user) {
+                        $match = app(MahasiswaMatchService::class)->resolveNimForUser($user);
+                        if ($match) {
+                            $nim           = $match['nim'];
+                            $namaMahasiswa = $match['nama'];
+                            $matchScore    = $match['score'];
+                        }
+                    }
+
                     PrayerAttendance::firstOrCreate(
                         [
                             'employee_id' => $pin,
@@ -230,8 +246,11 @@ class IclockController extends Controller
                             'date'        => $checkTime->toDateString(),
                         ],
                         [
-                            'check_time' => $checkTime,
-                            'sn'         => $sn,
+                            'nim'            => $nim,
+                            'nama_mahasiswa' => $namaMahasiswa,
+                            'match_score'    => $matchScore,
+                            'check_time'     => $checkTime,
+                            'sn'             => $sn,
                         ]
                     );
                 }

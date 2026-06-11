@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'mahasiswa_api' => [
+        'url' => env('MAHASISWA_API_URL', 'https://studentreport.tazkia.ac.id'),
+        'key' => env('MAHASISWA_API_KEY', ''),
+    ],
+
 ];

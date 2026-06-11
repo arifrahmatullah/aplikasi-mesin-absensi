@@ -56,7 +56,7 @@
         }
 
         .brand-icon {
-            width: 40px; height: 40px;
+             width: 40px; height: 40px;
             background: linear-gradient(135deg, #C8A96E, #E8C98A);
             border-radius: 10px;
             display: flex; align-items: center; justify-content: center;

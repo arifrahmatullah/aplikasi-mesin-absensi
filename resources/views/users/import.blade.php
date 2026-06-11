@@ -1,6 +1,6 @@
 <x-app-layout>
-    <x-slot name="heading">Import Pegawai</x-slot>
-    <x-slot name="subheading">Upload file Excel/CSV untuk import data pegawai massal</x-slot>
+    <x-slot name="heading">Import Pengguna Mesin</x-slot>
+    <x-slot name="subheading">Upload file Excel/CSV untuk import data pengguna massal</x-slot>
 
     <div class="max-w-xl space-y-4">
 

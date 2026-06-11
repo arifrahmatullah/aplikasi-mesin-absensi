@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\MahasiswaApiController;
 use App\Http\Controllers\PrayerAttendanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
@@ -49,6 +50,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Absen Sholat
     Route::get('prayer',            [PrayerAttendanceController::class, 'index'])->name('prayer.index');
     Route::post('prayer/tolerance', [PrayerAttendanceController::class, 'saveTolerance'])->name('prayer.tolerance');
+
+    // Data Mahasiswa (API eksternal)
+    Route::get('mahasiswa',       [MahasiswaApiController::class, 'index'])->name('mahasiswa.index');
+    Route::get('mahasiswa/{nim}', [MahasiswaApiController::class, 'show'])->name('mahasiswa.show');
 });
 
 // ── Profil (Breeze) ───────────────────────────────────────────────────────────

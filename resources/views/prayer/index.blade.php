@@ -125,8 +125,8 @@
             <thead class="bg-gray-50 border-b border-gray-100">
                 <tr>
                     <th class="text-left px-5 py-3 font-medium text-gray-500 w-10">No</th>
-                    <th class="text-left px-5 py-3 font-medium text-gray-500">ID</th>
-                    <th class="text-left px-5 py-3 font-medium text-gray-500">Nama</th>
+                    <th class="text-left px-5 py-3 font-medium text-gray-500">ID Mesin</th>
+                    <th class="text-left px-5 py-3 font-medium text-gray-500">Nama / NIM</th>
                     @foreach (\App\Models\PrayerSchedule::$names as $p)
                         <th class="text-center px-3 py-3 font-medium text-gray-500">
                             <div>{{ \App\Models\PrayerSchedule::$labels[$p] }}</div>
@@ -142,7 +142,14 @@
                     <tr class="hover:bg-gray-50/50 transition-colors">
                         <td class="px-5 py-3 text-gray-400">{{ $i + 1 }}</td>
                         <td class="px-5 py-3 font-mono text-xs text-gray-700">{{ $row['user']->badgenumber }}</td>
-                        <td class="px-5 py-3 font-medium text-gray-800">{{ $row['user']->name ?: '—' }}</td>
+                        <td class="px-5 py-3">
+                            <div class="font-medium text-gray-800">{{ $row['user']->name ?: '—' }}</div>
+                            @if ($row['user']->nim)
+                                <div class="text-[11px] font-mono text-[#C8A96E]">{{ $row['user']->nim }}</div>
+                            @else
+                                <div class="text-[11px] text-gray-300">NIM belum tertaut</div>
+                            @endif
+                        </td>
                         @foreach (\App\Models\PrayerSchedule::$names as $p)
                             <td class="px-3 py-3 text-center">
                                 @if ($att = $row['prayers'][$p])

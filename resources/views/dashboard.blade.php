@@ -36,7 +36,7 @@
         <!-- Total Pegawai -->
         <div class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[12px] font-medium text-gray-500 uppercase tracking-wide">Pegawai</span>
+                <span class="text-[12px] font-medium text-gray-500 uppercase tracking-wide">Pengguna Mesin</span>
                 <div class="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>

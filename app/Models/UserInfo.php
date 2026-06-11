@@ -11,7 +11,7 @@ class UserInfo extends Model
     protected $primaryKey = 'userid';
 
     protected $fillable = [
-        'badgenumber', 'name', 'Password', 'Card', 'Gender',
+        'badgenumber', 'name', 'nim', 'Password', 'Card', 'Gender',
         'Birthday', 'defaultdeptid', 'Privilege', 'AccGroup',
         'TimeZones', 'SN',
     ];

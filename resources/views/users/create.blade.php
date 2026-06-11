@@ -1,6 +1,6 @@
 <x-app-layout>
-    <x-slot name="heading">Tambah Pegawai</x-slot>
-    <x-slot name="subheading">Buat akun pegawai baru di sistem dan kirim ke mesin</x-slot>
+    <x-slot name="heading">Tambah Pengguna Mesin</x-slot>
+    <x-slot name="subheading">Daftarkan pengguna baru ke sistem dan kirim ke mesin</x-slot>
 
     <div class="max-w-xl space-y-4">
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6">

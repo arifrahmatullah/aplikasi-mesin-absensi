@@ -1,6 +1,6 @@
 <x-app-layout>
-    <x-slot name="heading">Pegawai</x-slot>
-    <x-slot name="subheading">Daftar pengguna mesin absen</x-slot>
+    <x-slot name="heading">Pengguna Mesin</x-slot>
+    <x-slot name="subheading">Daftar pengguna yang terdaftar di mesin absen</x-slot>
     <x-slot name="actions">
         <a href="{{ route('users.import') }}"
            class="inline-flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 text-[12px] font-medium rounded-lg hover:bg-gray-200 transition-colors">
@@ -15,7 +15,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
-            Tambah Pegawai
+            Tambah Pengguna
         </a>
     </x-slot>
 

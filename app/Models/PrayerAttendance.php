@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PrayerAttendance extends Model
 {
     protected $fillable = [
-        'employee_id', 'prayer_name', 'date', 'check_time', 'sn',
+        'employee_id', 'nim', 'nama_mahasiswa', 'match_score',
+        'prayer_name', 'date', 'check_time', 'sn',
     ];
 
     protected $casts = [
